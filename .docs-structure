@@ -1,0 +1,16 @@
+Documentation Structure:
+=======================
+
+1. README.md - Main entry point (START HERE)
+2. DOCUMENTATION_INDEX.md - Quick navigation guide
+3. TROUBLESHOOTING.md - Common issues & fixes
+4. QUICK_START.md - 5-minute setup
+5. MIGRATION_GUIDE.md - Migration instructions
+6. DEVOPS_SCENARIOS.md - Production scenarios
+
+docker/:
+- README.md - Docker overview
+- QUICK_REFERENCE.md - Most used (bookmark this!)
+- BUILD_GUIDE.md - Build issues
+- DOCKER_NOTES.md - Comprehensive guide
+- DOCKERFILE_PATH_NOTES.md - Path explanations

@@ -1,0 +1,91 @@
+# ============================================
+# Application Docker Compose
+# ============================================
+# This file contains only the application services (backend + frontend).
+# PostgreSQL database is managed separately in ../db/docker-compose.yml
+# This is a common real-world pattern where databases run on separate infrastructure.
+
+services:
+  # ----------------------------------------
+  # Backend Service (AdonisJS)
+  # ----------------------------------------
+  backend:
+    build:
+      context: ../user-management-backend-main
+      dockerfile: ../docker/Dockerfile.backend
+    
+    # Override the default CMD to wait for database first
+    command: ["sh", "./wait-for-db.sh", "npm", "run", "dev"]
+    
+    # Load environment variables from file
+    env_file:
+      - ../user-management-backend-main/.env.docker
+    
+    # Volumes for development (bind mounts)
+    volumes:
+      # Mount source code for hot-reload during development
+      - ../user-management-backend-main:/app
+      # Anonymous volume to preserve node_modules from the image
+      # This prevents host's node_modules from overwriting container's
+      - /app/node_modules
+    
+    ports:
+      # host_port:container_port
+      # Access backend at http://localhost:13333
+      - "13333:3333"
+    
+    # Healthcheck for the backend APPLICATION (not the database!)
+    # This checks if the AdonisJS server is responding
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3333/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s  # Give the app time to start
+    
+    networks:
+      - app_net
+    
+    # Extra hosts to access host machine from container (Linux)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # ----------------------------------------
+  # Frontend Service (Nuxt.js)
+  # ----------------------------------------
+  frontend:
+    build:
+      context: ../user-management-frontend
+      dockerfile: ../docker/Dockerfile.frontend
+    
+    # Override default command
+    command: pnpm run dev
+    
+    env_file:
+      - ../user-management-frontend/.env.docker
+    
+    volumes:
+      - ../user-management-frontend:/app
+      - /app/node_modules
+    
+    ports:
+      # Access frontend at http://localhost:13000
+      - "13000:3000"
+    
+    # Wait for backend to start (but not necessarily be healthy)
+    depends_on:
+      - backend
+    
+    networks:
+      - app_net
+
+# ============================================
+# Networks Definition
+# ============================================
+# You MUST define any network that services reference!
+networks:
+  app_net:
+    driver: bridge
+    # 'bridge' is the default driver - creates an isolated network
+    # Containers on the same network can communicate using service names
+    # e.g., frontend can reach backend at http://backend:3333

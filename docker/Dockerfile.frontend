@@ -1,0 +1,38 @@
+# ============================================
+# Frontend Dockerfile (Nuxt.js)
+# ============================================
+# This is a DEVELOPMENT Dockerfile optimized for hot-reload.
+# For PRODUCTION, you would use multi-stage builds and generate static files.
+
+# ---- Base Image ----
+# Using Node 20 Alpine for latest features and smaller size
+FROM node:20-alpine
+
+# ---- Set Working Directory ----
+WORKDIR /app
+
+# ---- Enable and Install pnpm ----
+# Install pnpm directly via npm (more reliable than corepack in Docker builds)
+# Using a specific version for better reproducibility and to avoid network issues
+RUN npm install -g pnpm@latest
+
+# ---- Copy Dependency Files First ----
+# Same caching strategy as backend:
+# Docker caches this layer, so pnpm install is skipped if lock file hasn't changed
+COPY package.json pnpm-lock.yaml ./
+
+# ---- Install Dependencies ----
+# --frozen-lockfile ensures exact versions from lock file (like npm ci)
+RUN pnpm install --frozen-lockfile
+
+# ---- Copy Source Code ----
+# In development, this is overridden by the bind mount in docker-compose
+COPY . .
+
+# ---- Expose Port ----
+# Nuxt dev server runs on port 3000 by default
+EXPOSE 3000
+
+# ---- Default Command ----
+# Can be overridden in docker-compose.yml
+CMD ["pnpm", "run", "dev"]

@@ -1,0 +1,71 @@
+# ============================================
+# Infrastructure Repository .gitignore
+# ============================================
+# This repository contains Docker/infrastructure configs only.
+# Backend and frontend are separate Git repositories.
+
+# Database data (persistent volumes)
+db/data/
+db/data/**/*
+*.db
+*.sqlite
+*.sqlite3
+
+# Environment files
+.env
+.env.local
+.env.*.local
+.env.docker
+.env.production
+
+# Docker volumes and data
+docker/db/data/
+**/postgres/data/
+
+# Logs
+*.log
+logs/
+*.log.*
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Editor directories
+.vscode/
+.idea/
+.fleet/
+*.swp
+*.swo
+*~
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Backup files
+*.bak
+*.backup
+*~
+
+# Node modules (if any scripts are added later)
+node_modules/
+
+# Python (if any scripts are added)
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Keep example files
+!.env.example
+
+user-management-backend-main/
+user-management-frontend/
