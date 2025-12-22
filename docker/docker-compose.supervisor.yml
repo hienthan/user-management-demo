@@ -1,0 +1,58 @@
+# ============================================
+# Docker Compose - True Single Container với Supervisor
+# ============================================
+# Setup này tạo ra ĐÚNG 1 container duy nhất chứa:
+# - PostgreSQL database
+# - AdonisJS backend
+# - Nginx frontend
+#
+# Sử dụng supervisor để quản lý multiple processes trong 1 container
+#
+# ⚠️  LƯU Ý: Đây KHÔNG phải best practice cho production!
+# Best practice là tách riêng database và application containers.
+# Nhưng nếu bạn muốn chỉ thấy 1 container trong Docker Desktop,
+# đây là cách làm.
+
+services:
+  app:
+    build:
+      context: .. # Build context là parent directory để có thể COPY backend và frontend
+      dockerfile: docker/Dockerfile.supervisor
+
+    container_name: user_mgmt_app
+
+    # CHỈ CÓ 1 PORT DUY NHẤT EXPOSE RA NGOÀI
+    ports:
+      - "6201:6201" # Frontend port
+
+    environment:
+      # Database config (internal trong container)
+      POSTGRES_DB: testdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_DATABASE: testdb
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      # Backend AdonisJS environment variables
+      NODE_ENV: development
+      PORT: 3333
+      HOST: 0.0.0.0
+      APP_KEY: k-_5ZZQ7glzSELyKyMnT6TuVTgmTJmnP
+      LOG_LEVEL: info
+
+    volumes:
+      # Database data
+      - ../db/data/postgres/testdb:/var/lib/postgresql/data
+      # Backend source (nếu cần hot-reload)
+      - ../user-management-backend-main:/app/backend
+      # Preserve node_modules từ image (không bị override bởi volume mount)
+      - /app/backend/node_modules
+      # Frontend dist
+      - ./dist:/usr/share/nginx/html:ro
+      # Init scripts
+      - ../db/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+      - ../db/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+
+    restart: unless-stopped

@@ -1,0 +1,27 @@
+# ============================================
+# Dockerfile cho Nginx Reverse Proxy
+# ============================================
+# Container này sẽ:
+# 1. Serve frontend static files (từ dist folder)
+# 2. Proxy API requests đến backend container
+# 3. Chỉ expose port 6201 ra ngoài
+#
+# LƯU Ý: Frontend phải được build trước bằng script build-frontend.sh
+# Script đó sẽ tạo folder docker/dist/ chứa static files
+
+FROM nginx:alpine
+
+# Copy nginx configuration
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
+# Copy frontend static files từ dist folder
+# dist folder được tạo bởi build-frontend.sh script
+# Nếu dist folder không tồn tại, build sẽ fail (đúng như mong muốn)
+COPY dist/ /usr/share/nginx/html/
+
+# Expose port 6201 (port public của frontend)
+EXPOSE 6201
+
+# Nginx sẽ tự động start khi container chạy
+CMD ["nginx", "-g", "daemon off;"]
+

@@ -1,0 +1,6 @@
+# Ignore dist folder (build output)
+dist/
+
+# Ignore build artifacts
+*.log
+

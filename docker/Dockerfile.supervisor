@@ -1,0 +1,60 @@
+# ============================================
+# Dockerfile với Supervisor - True Single Container
+# ============================================
+# Container này chứa:
+# - PostgreSQL database
+# - AdonisJS backend
+# - Nginx frontend
+#
+# ⚠️  KHÔNG phải best practice cho production!
+# Chỉ dùng cho development/testing khi cần 1 container duy nhất.
+
+FROM node:20-alpine
+
+# Install PostgreSQL, Nginx, và Supervisor
+RUN apk add --no-cache \
+    postgresql \
+    postgresql-client \
+    nginx \
+    supervisor \
+    bash
+
+# Setup PostgreSQL
+RUN mkdir -p /var/lib/postgresql/data && \
+    mkdir -p /run/postgresql && \
+    chown -R postgres:postgres /var/lib/postgresql/data && \
+    chown -R postgres:postgres /run/postgresql
+
+# Setup Nginx
+# Dùng nginx.supervisor.conf vì backend chạy trong cùng container (localhost)
+# Đặt vào http.d/ thay vì conf.d/ để upstream directive hoạt động đúng
+COPY docker/nginx.supervisor.conf /etc/nginx/http.d/default.conf
+# Xóa file default trong conf.d nếu có để tránh conflict
+RUN rm -f /etc/nginx/conf.d/default.conf
+
+# Setup Supervisor
+RUN mkdir -p /etc/supervisor/conf.d && \
+    mkdir -p /var/log/supervisor && \
+    mkdir -p /var/run && \
+    mkdir -p /docker
+COPY docker/supervisor.conf /etc/supervisor/conf.d/supervisord.conf
+COPY docker/init-postgres.sh /docker/init-postgres.sh
+RUN chmod +x /docker/init-postgres.sh
+
+# Setup Backend
+WORKDIR /app/backend
+# Copy backend files từ build context (parent directory)
+COPY user-management-backend-main/package.json user-management-backend-main/package-lock.json ./
+RUN npm install
+
+COPY user-management-backend-main ./
+
+# Setup Frontend static files từ dist folder trong docker directory
+COPY docker/dist/ /usr/share/nginx/html/
+
+# Expose port
+EXPOSE 6201
+
+# Start supervisor (sẽ start tất cả services)
+CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
+
