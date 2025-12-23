@@ -1,0 +1,78 @@
+# Nginx Reverse Proxy Configuration
+# For managing multiple applications
+
+# Upstream definitions for App 1
+upstream app1_backend {
+    server app-1-backend:3333;
+}
+
+upstream app1_frontend {
+    server app-1-frontend:3000;
+}
+
+# Upstream definitions for App 2
+upstream app2_backend {
+    server app-2-backend:3333;
+}
+
+upstream app2_frontend {
+    server app-2-frontend:3000;
+}
+
+# App 1 Configuration
+server {
+    listen 80;
+    server_name app1.example.com;
+
+    # Backend API
+    location /api {
+        proxy_pass http://app1_backend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Frontend
+    location / {
+        proxy_pass http://app1_frontend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+# App 2 Configuration
+server {
+    listen 80;
+    server_name app2.example.com;
+
+    location /api {
+        proxy_pass http://app2_backend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location / {
+        proxy_pass http://app2_frontend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+# Health check endpoint
+server {
+    listen 80;
+    server_name health.example.com;
+
+    location / {
+        return 200 "OK";
+        add_header Content-Type text/plain;
+    }
+}
+

@@ -1,0 +1,55 @@
+# ============================================
+# Database Docker Compose - TEMPLATE
+# ============================================
+# Copy this file and update for each new app
+# Replace {APP_NAME} and {DB_PORT} with actual values
+
+services:
+  postgres:
+    container_name: {APP_NAME}-db
+    image: postgres:15
+    
+    # Restart policy
+    restart: unless-stopped
+    
+    ports:
+      - "{DB_PORT}:5432"
+    
+    environment:
+      POSTGRES_DB: {APP_NAME}db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    
+    volumes:
+      # Persist database data
+      - ./data:/var/lib/postgresql/data
+      
+      # Init scripts
+      - ./init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+      - ./seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+    
+    # Health check
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d {APP_NAME}db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    
+    networks:
+      - shared_network
+    
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+networks:
+  shared_network:
+    external: true
+    name: shared_app_network
+

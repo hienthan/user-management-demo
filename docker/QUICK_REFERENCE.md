@@ -43,7 +43,7 @@ docker compose exec service_name sh
 ## 🔑 Key Files
 
 - `docker/docker-compose.yml` - App services
-- `docker/db/docker-compose.yml` - Database
+- `db/docker-compose.yml` - Database (NOT docker/db/)
 - `user-management-backend-main/.env.docker` - Backend env
 - `user-management-frontend/.env.docker` - Frontend env
 

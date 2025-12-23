@@ -96,9 +96,10 @@ docker compose up -d --force-recreate --no-deps service_name
 ### Separate Docker Compose Files
 When database runs in separate `docker-compose.yml`:
 
-**Database compose** (`docker/db/docker-compose.yml`):
+**Database compose** (`db/docker-compose.yml`):
 - Exposes port `5433:5432` (host:container)
 - Runs independently
+- Data stored in `db/data/` (relative to docker-compose.yml location)
 
 **App compose** (`docker/docker-compose.yml`):
 - Services on `app_net` network

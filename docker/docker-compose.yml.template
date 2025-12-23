@@ -1,0 +1,115 @@
+# ============================================
+# Application Docker Compose - TEMPLATE
+# ============================================
+# Copy this file and update for each new app
+# Replace {APP_NAME} and {APP_NUMBER} with actual values
+#
+# Example: For app3, replace:
+#   {APP_NAME} → app3
+#   {APP_NUMBER} → 3
+#   {BACKEND_PORT} → 13335 (13333 + 3 - 1)
+#   {FRONTEND_PORT} → 13002 (13000 + 3 - 1)
+#   {DB_PORT} → 5435 (5433 + 3 - 1)
+
+services:
+  # ----------------------------------------
+  # Backend Service
+  # ----------------------------------------
+  backend:
+    container_name: {APP_NAME}-backend
+    build:
+      context: ../../{APP_NAME}-backend
+      dockerfile: ../docker/Dockerfile.backend
+    
+    # Override the default CMD to wait for database first
+    command: ["sh", "./wait-for-db.sh", "npm", "run", "dev"]
+    
+    # Load environment variables from file
+    env_file:
+      - ../../{APP_NAME}-backend/.env.docker
+    
+    # Volumes for development (bind mounts)
+    volumes:
+      - ../../{APP_NAME}-backend:/app
+      - /app/node_modules
+    
+    ports:
+      - "{BACKEND_PORT}:3333"
+    
+    environment:
+      - DB_HOST=host.docker.internal
+      - DB_PORT={DB_PORT}
+      - DB_DATABASE={APP_NAME}db
+    
+    # Healthcheck
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3333/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    
+    networks:
+      - shared_network
+    
+    # Resource limits (adjust based on app requirements)
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    
+    # Extra hosts to access host machine from container (Linux)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # ----------------------------------------
+  # Frontend Service
+  # ----------------------------------------
+  frontend:
+    container_name: {APP_NAME}-frontend
+    build:
+      context: ../../{APP_NAME}-frontend
+      dockerfile: ../docker/Dockerfile.frontend
+    
+    # Override default command
+    command: pnpm run dev
+    
+    env_file:
+      - ../../{APP_NAME}-frontend/.env.docker
+    
+    volumes:
+      - ../../{APP_NAME}-frontend:/app
+      - /app/node_modules
+    
+    ports:
+      - "{FRONTEND_PORT}:3000"
+    
+    # Wait for backend to start
+    depends_on:
+      - backend
+    
+    networks:
+      - shared_network
+    
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 256M
+        reservations:
+          cpus: '0.1'
+          memory: 128M
+
+# ============================================
+# Networks Definition
+# ============================================
+networks:
+  shared_network:
+    external: true
+    name: shared_app_network
+
